@@ -89,6 +89,9 @@ fn series_for(chip_name: &str) -> String {
     if chip_name.starts_with("CH32V003") {
         return "CH32V003".to_string();
     }
+    if chip_name.starts_with("CH32V407") || chip_name.starts_with("CH32V467") {
+        return "CH32V4X7".to_string();
+    }
     if chip_name.starts_with("CH32V0") || chip_name.starts_with("CH32M0") {
         return "CH32V00X".to_string();
     }
@@ -240,9 +243,8 @@ fn build_family(
                 s.address = 0;
             }
         }
-        // Drop EraseChip for SYS — defends against accidental bulk-erase
-        // routing. USR's MER and OB's page-erase+defaults are fine.
-        if kind == "sys" {
+        // SYS must never bulk-erase. V4x7 OPT exports an unsupported stub.
+        if should_omit_erase_all(silicon, kind) {
             algo.pc_erase_all = None;
         }
         flash_algorithms.push(algo);
@@ -440,6 +442,30 @@ fn base_name(name: &str) -> &str {
 
 fn access_key(a: Option<&Access>) -> Option<(bool, bool, bool)> {
     a.map(|x| (x.read, x.write, x.execute))
+}
+
+fn should_omit_erase_all(silicon: &str, kind: &str) -> bool {
+    kind == "sys" || (silicon == "v4x7" && kind == "ob")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{series_for, should_omit_erase_all};
+
+    #[test]
+    fn groups_v4x7_parts_together() {
+        assert_eq!(series_for("CH32V407RET6"), "CH32V4X7");
+        assert_eq!(series_for("CH32V467WEU6"), "CH32V4X7");
+        assert_eq!(series_for("CH32V006F4U6"), "CH32V00X");
+    }
+
+    #[test]
+    fn omits_unsupported_bulk_erase_entries() {
+        assert!(should_omit_erase_all("v00x", "sys"));
+        assert!(should_omit_erase_all("v4x7", "ob"));
+        assert!(!should_omit_erase_all("v4x7", "usr"));
+        assert!(!should_omit_erase_all("v00x", "ob"));
+    }
 }
 
 /// `probe-rs-target` serializes hex as `'0x…'` but deserializes raw numbers

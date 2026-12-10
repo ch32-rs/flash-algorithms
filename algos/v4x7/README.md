@@ -16,10 +16,10 @@ particularly `FLASH_ErasePage` and `FLASH_ProgramPage_Fast`.
 
 Bootstrap the PAC from the updated ch32-data submodule first, as described
 in the root README. Build from this directory with
-`cargo +nightly build --release`. Use the
-existing xtask to extract the three binaries and generate the family YAML.
-The generator currently emits `CH32V4_Series.yaml`; for probe-rs, rename it to
-`CH32V4X7_Series.yaml` and manually add the WCH-Link detection information:
+`cargo +nightly build --release`. Use the existing xtask to extract the three
+binaries and generate `CH32V4X7_Series.yaml`. The generator omits bulk erase
+for SYS and OPT; the OPT template exports an unsupported stub. For probe-rs,
+manually add the WCH-Link detection information:
 
 - Family byte `0xA6` belongs to the WCH-Link transport, not the chip ID table.
 - IDs: V407 VET/WEU/RET = `0x46700000` / `0x46710001` / `0x46720002`;
@@ -28,9 +28,6 @@ The generator currently emits `CH32V4_Series.yaml`; for probe-rs, rename it to
   Hardware WEU6 readback was `0x46740011`.
 - USER option byte `0x1ffff802`, bit 6: 0 = 200 KiB RAM; 1 = 136 KiB RAM.
 - Total USR stays 992 KiB; its zero-wait boundary moves from 512 to 576 KiB.
-- Remove OPT's generated `pc_erase_all`: the template exports an unsupported
-  stub, not a usable bulk erase operation. SYS must omit that entry too.
-
 Do not regenerate over hand-maintained detection fields without preserving
 them. Building and validating the YAML does not validate flash operations on
 hardware. In particular, SYS and OPT programming must be tested separately;

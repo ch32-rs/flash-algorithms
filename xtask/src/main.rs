@@ -67,6 +67,7 @@ fn ensure_ch32_data_build(root: &Path) -> Result<()> {
                 "ch32-metapac-gen",
                 "--",
                 "CH32X03*",
+                "CH32X3*",
                 "CH32V*",
                 "CH32L*",
                 "CH32M*",
